@@ -22,10 +22,10 @@ schedule:
   frequency: weekly
 
   # 触发时刻
-  run_at: "08:30"
+  run_at: "01:00"
 
   # weekly 专用：星期几（monday..sunday）
-  weekday: monday
+  weekday: thursday
 
   # monthly 专用：每月第几日（1-31，超出当月天数时取当月最后一天）
   day_of_month: 1
