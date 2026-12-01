@@ -36,6 +36,12 @@ from signalintel.processors.telecom_gate import TelecomGate
 from signalintel.reports.html_report import ReportData, build_subject
 from signalintel.storage.repository import Repository
 from signalintel.utils.dates import ensure_aware, now_in_tz, time_window
+from signalintel.utils.text import (
+    OVERVIEW_LIMIT,
+    build_brief,
+    build_overview,
+    make_brief,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +69,8 @@ class PipelineResult:
     after_filter: int = 0
 
     observations: list[str] = field(default_factory=list)
+    #: 整期核心内容的一句话总结（概览部分展示）
+    overview: str = ""
     report_path: Optional[str] = None
     archive_path: Optional[str] = None
     subject: str = ""
@@ -231,8 +239,20 @@ class Pipeline:
         elif selected:
             logger.warning("未配置大模型，报告中将使用原始元数据")
 
+        # 7.5) 补齐每条内容的一句话简述（≤50 字）
+        #       大模型没给出、或条目超出摘要上限没被处理时，从已有摘要/标题压缩；
+        #       模型给的超长简述也在这里统一截断。
+        for item in selected:
+            if not item.brief:
+                item.brief = build_brief(item)
+            else:
+                item.brief = make_brief(item.brief)
+
         # 8) 技术观察
         result.observations = self._generate_observations(selected, llm)
+
+        # 8.5) 整期核心内容总结（概览部分）
+        result.overview = self._generate_overview(selected, llm)
 
         # 9) 渲染报告
         report_data = self._build_report_data(result)
@@ -289,8 +309,66 @@ class Pipeline:
             p2_items=list(result.p2_items),
             p3_items=list(result.p3_items),
             observations=result.observations,
+            overview=result.overview,
             report_date=result.report_date,
         )
+
+    def _generate_overview(
+        self, items: list[IntelItem], llm: Optional[LLMBackend]
+    ) -> str:
+        """生成整期核心内容总结（概览部分展示）。
+
+        优先用大模型基于本期条目归纳一段话；大模型不可用或返回无效时，
+        退回按条目简述拼接的规则版本。
+        """
+        if not items:
+            return ""
+        if llm is None:
+            return build_overview(items)
+
+        try:
+            payload = llm.complete_one(
+                "你是电信核心网安全领域的研究人员。基于给定的本期情报条目，"
+                "用一段话总结本期的核心内容：主要涉及哪些协议/网元、出现了什么"
+                "攻击或漏洞、结论是什么。必须严格基于给定条目，不得引入条目"
+                f"之外的信息。长度不超过 {OVERVIEW_LIMIT} 字。",
+                self._overview_prompt(items),
+            )
+        except LLMError as exc:
+            logger.warning("整期总结生成失败，改用规则归纳: %s", exc)
+            return build_overview(items)
+
+        text = ""
+        if isinstance(payload, dict):
+            text = str(payload.get("overview") or "").strip()
+        elif isinstance(payload, str):
+            text = payload.strip()
+        elif isinstance(payload, list) and payload:
+            text = str(payload[0]).strip()
+
+        if not text:
+            return build_overview(items)
+        return make_brief(text, OVERVIEW_LIMIT)
+
+    def _overview_prompt(self, items: list[IntelItem]) -> str:
+        """构造整期总结提示词。"""
+        lines = [
+            "请基于以下本期采集到的情报条目，用一段话总结本期的核心内容。",
+            f"要求：不超过 {OVERVIEW_LIMIT} 字，只依据给定条目，不得补充外部信息。",
+            "",
+            '输出 JSON：{"overview": "本期核心内容总结"}',
+            "",
+            "本期条目：",
+            "<<<UNTRUSTED_CONTENT>>>",
+        ]
+        for item in items[:40]:
+            brief = item.brief or build_brief(item)
+            lines.append(
+                f"- [{item.priority}] {item.title} | 来源: {item.source} | "
+                f"类型: {item.content_type} | 简述: {brief}"
+            )
+        lines.append("<<<END_UNTRUSTED_CONTENT>>>")
+        return "\n".join(lines)
 
     def _generate_observations(
         self, items: list[IntelItem], llm: Optional[LLMBackend]

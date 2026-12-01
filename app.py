@@ -49,6 +49,7 @@ from signalintel.utils.dates import (  # noqa: E402
     parse_date_string,
 )
 from signalintel.utils.http import HttpClient  # noqa: E402
+from signalintel.utils.text import build_brief, build_overview  # noqa: E402
 
 logger = logging.getLogger("signalintel")
 
@@ -281,6 +282,11 @@ def cmd_report(args: argparse.Namespace, config: AppConfig) -> int:
     p2 = [i for i in items if i.priority == "P2"]
     p3 = [i for i in items if i.priority == "P3"]
 
+    # 从库里重建的报告同样要有简述与整期要点
+    for item in items:
+        if not item.brief:
+            item.brief = build_brief(item)
+
     data = ReportData(
         window_start=start,
         window_end=end,
@@ -296,6 +302,7 @@ def cmd_report(args: argparse.Namespace, config: AppConfig) -> int:
         p1_items=p1,
         p2_items=p2,
         p3_items=p3,
+        overview=build_overview(p1 + p2 + p3),
         report_date=end.strftime("%Y-%m-%d"),
     )
 

@@ -287,6 +287,12 @@ class LLMClient:
                     parsed = [parsed]
                 if not isinstance(parsed, list):
                     raise LLMError("批量返回结构不是数组")
+                if len(parsed) != len(chunk):
+                    # 数量对不上就无法保证一一对应，交给调用方的
+                    # 逐条降级路径处理，避免摘要挂到错误的条目上。
+                    raise LLMError(
+                        f"批量返回条数不匹配：期望 {len(chunk)} 条，实际 {len(parsed)} 条"
+                    )
                 results.extend(parsed)
             except LLMError as exc:
                 logger.warning("批量调用失败（%s 条），降级为逐条处理: %s", len(chunk), exc)

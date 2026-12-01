@@ -103,7 +103,7 @@ class Repository:
                     cve_ids = ?, published_at = ?, first_published_at = ?,
                     updated_at = ?, collected_at = ?, priority = ?, score = ?,
                     score_reasons = ?, relevance_keywords = ?, summary_cn = ?,
-                    attack_surface = ?, technique = ?, impact = ?,
+                    brief = ?, attack_surface = ?, technique = ?, impact = ?,
                     significance = ?, recommendations = ?, confidence_note = ?,
                     is_preprint = ?, trust_score = ?, alternate_sources = ?,
                     payload = ?, run_id = ?, updated_at_db = ?
@@ -128,6 +128,7 @@ class Repository:
                     json.dumps(item.score_reasons, ensure_ascii=False),
                     json.dumps(item.relevance_keywords, ensure_ascii=False),
                     item.summary_cn or None,
+                    item.brief or None,
                     item.attack_surface or None,
                     item.technique or None,
                     item.impact or None,
@@ -155,10 +156,10 @@ class Repository:
                 source_type, content_type, url, abstract, authors, cve_ids,
                 published_at, first_published_at, updated_at, collected_at,
                 priority, score, score_reasons, relevance_keywords, summary_cn,
-                attack_surface, technique, impact, significance, recommendations,
-                confidence_note, is_preprint, trust_score, alternate_sources,
-                payload, run_id, created_at, updated_at_db
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                brief, attack_surface, technique, impact, significance,
+                recommendations, confidence_note, is_preprint, trust_score,
+                alternate_sources, payload, run_id, created_at, updated_at_db
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
             (
                 item.content_fingerprint,
@@ -182,6 +183,7 @@ class Repository:
                 json.dumps(item.score_reasons, ensure_ascii=False),
                 json.dumps(item.relevance_keywords, ensure_ascii=False),
                 item.summary_cn or None,
+                item.brief or None,
                 item.attack_surface or None,
                 item.technique or None,
                 item.impact or None,

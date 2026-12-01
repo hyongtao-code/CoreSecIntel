@@ -26,6 +26,7 @@ from typing import Any, Optional
 
 from signalintel.models import IntelItem
 from signalintel.reports.html_report import ReportData
+from signalintel.utils.text import build_brief
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +114,7 @@ class ReportArchive:
             "pending_count": data.pending_count,
             "item_count": len(data.all_items),
             "observations": list(data.observations),
+            "overview": data.overview,
             "items": [_item_to_dict(item) for item in data.all_items],
         }
         if extra:
@@ -231,6 +233,7 @@ def _item_to_dict(item: IntelItem) -> dict[str, Any]:
         "doi": item.doi,
         "cve_ids": list(item.cve_ids),
         "summary_cn": item.summary_cn,
+        "brief": build_brief(item),
         "attack_surface": item.attack_surface,
         "technique": item.technique,
         "impact": item.impact,

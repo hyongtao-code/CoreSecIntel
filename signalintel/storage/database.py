@@ -117,6 +117,12 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
             "CREATE INDEX IF NOT EXISTS idx_sent_date ON sent_reports(report_date)",
         ],
     ),
+    (
+        2,
+        [
+            "ALTER TABLE items ADD COLUMN brief TEXT",
+        ],
+    ),
 ]
 
 

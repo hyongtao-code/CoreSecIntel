@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from signalintel.models import IntelItem
+from signalintel.utils.text import build_brief, build_overview
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +79,9 @@ class ReportData:
 
     # 技术观察
     observations: list[str] = field(default_factory=list)
+
+    # 整期核心内容总结（概览部分展示）
+    overview: str = ""
 
     # 报告日期（YYYY-MM-DD）
     report_date: str = ""
@@ -144,6 +148,7 @@ def render_html(data: ReportData) -> str:
     """渲染报告 HTML。"""
     env = _get_jinja_env()
     template = env.get_template("email.html")
+    overview = data.overview.strip() or build_overview(data.all_items)
     return template.render(
         r=data,
         report_date=data.report_date,
@@ -155,6 +160,8 @@ def render_html(data: ReportData) -> str:
         paper_count=data.paper_count,
         intel_count=data.intel_count,
         safe_url=safe_url,
+        overview=overview,
+        brief=lambda item: build_brief(item),
         generated_at=datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"),
     )
 
