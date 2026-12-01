@@ -86,6 +86,8 @@ class IntelItem:
     # 大模型生成的摘要字段
     summary_cn: str = ""
     title_cn: str = ""
+    #: 一句话简述（不超过 50 字），供报告里每条内容下方快速阅读
+    brief: str = ""
     attack_surface: str = ""
     technique: str = ""
     impact: str = ""
@@ -159,6 +161,7 @@ class IntelItem:
             "score_reasons": list(self.score_reasons),
             "relevance_keywords": list(self.relevance_keywords),
             "summary_cn": self.summary_cn,
+            "brief": self.brief,
             "attack_surface": self.attack_surface,
             "technique": self.technique,
             "impact": self.impact,
@@ -198,6 +201,7 @@ class IntelItem:
             relevance_keywords=list(data.get("relevance_keywords") or []),
             summary_cn=data.get("summary_cn", ""),
             title_cn=data.get("title_cn", ""),
+            brief=data.get("brief", ""),
             attack_surface=data.get("attack_surface", ""),
             technique=data.get("technique", ""),
             impact=data.get("impact", ""),

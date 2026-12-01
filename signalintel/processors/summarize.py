@@ -13,6 +13,7 @@ from typing import Any, Optional
 from signalintel.llm.client import LLMError, build_safety_preamble
 from signalintel.llm.protocol import LLMBackend
 from signalintel.models import IntelItem
+from signalintel.utils.text import BRIEF_LIMIT, build_brief, make_brief
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,7 @@ MISSING_MARKER = "未提及"
 #: 摘要输出字段
 SUMMARY_FIELDS: tuple[str, ...] = (
     "title_cn",
+    "brief",
     "summary_cn",
     "attack_surface",
     "technique",
@@ -63,9 +65,11 @@ class Summarizer:
             )
         except LLMError as exc:
             logger.warning("摘要生成失败 (%s): %s", item.title[:60], exc)
+            self._ensure_brief(item)
             return SummaryResult(ok=False, item=item, error=str(exc))
 
         if not isinstance(payload, dict):
+            self._ensure_brief(item)
             return SummaryResult(
                 ok=False, item=item, error="模型返回结构不是对象"
             )
@@ -110,6 +114,7 @@ class Summarizer:
         for index, item in enumerate(items):
             payload = raw_results[index] if index < len(raw_results) else None
             if not isinstance(payload, dict):
+                self._ensure_brief(item)
                 results.append(
                     SummaryResult(ok=False, item=item, error="批量结果中该条目缺失或格式错误")
                 )
@@ -132,11 +137,29 @@ class Summarizer:
                     value = MISSING_MARKER
             setattr(item, field_name, value)
 
+        # 简述必须有内容：模型没给出（或给出的是「未提及」）时，
+        # 从摘要 / 标题压缩出一句话，绝不留空。
+        self._ensure_brief(item)
+
+    @staticmethod
+    def _ensure_brief(item: IntelItem) -> None:
+        """保证条目有简述：内容非空且不超过字数上限。
+
+        模型给的简述可能超长（要求是 ≤50 字，但不是硬约束），
+        这里统一压缩，落库 / 归档 / 展示三处口径一致。
+        """
+        if item.brief in ("", MISSING_MARKER):
+            item.brief = build_brief(item, BRIEF_LIMIT)
+        else:
+            item.brief = make_brief(item.brief, BRIEF_LIMIT)
+
     def _task_prompt(self) -> str:
         return (
             "\n\n当前任务：为这条内容生成专业中文摘要。"
             "要求：\n"
             "- 中文标题：准确翻译原标题，保留协议缩写（如 SS7、GTP-C）。\n"
+            f"- brief：一句话简述，**不超过 {BRIEF_LIMIT} 个字**，"
+            "概括这条内容讲了什么、结论是什么。\n"
             "- 中文核心摘要：约 100-200 字，说明研究问题、方法、结果与结论。\n"
             "- attack_surface：涉及的协议、网元、接口或攻击面。\n"
             "- technique：攻击原理或研究方法。\n"
@@ -154,7 +177,9 @@ class Summarizer:
             "请为下面这条内容生成中文摘要。",
             "",
             "输出 JSON，字段如下（全部为字符串）：",
-            '{"title_cn": "中文标题", "summary_cn": "100-200字中文摘要",',
+            '{"title_cn": "中文标题", '
+            f'"brief": "不超过 {BRIEF_LIMIT} 字的一句话简述",',
+            ' "summary_cn": "100-200字中文摘要",',
             ' "attack_surface": "涉及的协议/网元/接口/攻击面",',
             ' "technique": "攻击原理或研究方法",',
             ' "impact": "技术发现与实际影响",',
@@ -182,7 +207,9 @@ class Summarizer:
             "请为下面给出的每一条内容分别生成中文摘要，"
             "返回 JSON 数组，数组长度与输入条目数量一致，顺序一致。\n"
             "每个数组元素的字段为：\n"
-            '{"title_cn": "中文标题", "summary_cn": "100-200字中文摘要",'
+            '{"title_cn": "中文标题", '
+            f'"brief": "不超过 {BRIEF_LIMIT} 字的一句话简述",'
+            ' "summary_cn": "100-200字中文摘要",'
             ' "attack_surface": "涉及的协议/网元/接口/攻击面",'
             ' "technique": "攻击原理或研究方法",'
             ' "impact": "技术发现与实际影响",'

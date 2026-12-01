@@ -31,6 +31,12 @@
   <tr>
   <td style="padding:12px 28px 6px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">
+      {% if overview %}
+      <tr>
+        <td style="padding:6px 0;font-size:14px;color:#475467;width:130px;vertical-align:top;">本期要点</td>
+        <td style="padding:6px 0;font-size:14px;color:#101828;line-height:1.75;">{{ overview }}</td>
+      </tr>
+      {% endif %}
       <tr>
         {% for label, value in [
           ('检索时间窗口', window_start_full ~ ' ~ ' ~ window_end_full ~ ' (' ~ r.timezone ~ ')'),
@@ -98,6 +104,7 @@
           {% if item.cve_ids %}<span style="padding-left:8px;font-weight:700;color:#b42318;">{{ item.cve_ids | join(', ') }}</span>{% endif %}
           {% if item.doi %}<span style="padding-left:8px;">DOI: {{ item.doi }}</span>{% endif %}
         </div>
+        <div style="padding:4px 0;font-size:13px;color:#175cd3;line-height:1.7;">简述：{{ brief(item) }}</div>
         <div style="padding:4px 0;font-size:14px;color:#344054;line-height:1.75;">{{ item.summary_cn if item.summary_cn else '未提及' }}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:6px;">
           {% if item.attack_surface and item.attack_surface != '未提及' %}
@@ -164,6 +171,7 @@
           {% if item.doi %}<span style="padding-left:8px;">DOI: {{ item.doi }}</span>{% endif %}
           {% if item.authors %}<span style="padding-left:8px;">作者: {{ item.authors | join(', ') }}</span>{% endif %}
         </div>
+        <div style="padding:3px 0;font-size:13px;color:#175cd3;line-height:1.7;">简述：{{ brief(item) }}</div>
         {% if item.summary_cn and item.summary_cn != '未提及' %}
         <div style="padding:3px 0;font-size:14px;color:#344054;line-height:1.75;">{{ item.summary_cn }}</div>
         {% endif %}
@@ -215,6 +223,7 @@
           {% if item.published_at %} · 发布 {{ item.published_at.strftime('%Y-%m-%d') }}{% endif %}
           {% if item.score %} · 评分 {{ item.score }}{% endif %}
         </div>
+        <div style="padding:2px 0;font-size:13px;color:#175cd3;line-height:1.7;">简述：{{ brief(item) }}</div>
         {% if item.summary_cn and item.summary_cn != '未提及' %}
         <div style="padding:2px 0;font-size:13px;color:#344054;line-height:1.7;">{{ item.summary_cn }}</div>
         {% endif %}
